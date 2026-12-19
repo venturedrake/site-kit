@@ -63,6 +63,8 @@ php artisan site:doctor --json   # for tooling
 
 It renders every manifest page through the application's own HTTP kernel on the canonical host, as production would serve it, so it needs no running web server. It exits non-zero when any check fails.
 
+Where the application only routes its pages on a host other than the canonical one (a local or CI domain), set `SITE_DOCTOR_URL` to that origin. Pages are rendered there; canonical and sitemap URLs are still expected on the site URL.
+
 | Check | Fails when |
 | --- | --- |
 | Pages render | A manifest page does not return 200 |

@@ -23,6 +23,14 @@ test('a healthy site passes every check, even from a non-indexable environment',
     $this->artisan('site:doctor')->assertSuccessful();
 });
 
+test('pages can be rendered on another host while canonicals stay on the site url', function () {
+    config(['site-kit.doctor.render_url' => 'http://acme.localdev']);
+
+    foreach (doctor() as $result) {
+        expect($result->status)->toBe(Status::Pass, $result->check.': '.implode('; ', $result->messages));
+    }
+});
+
 test('duplicate titles fail', function () {
     config(['site-kit.pages./features.title' => config('site-kit.pages./.title')]);
 
