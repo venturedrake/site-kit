@@ -185,6 +185,14 @@ return [
     */
 
     'doctor' => [
+        /*
+         * The origin pages are rendered on while checking. Leave null to use
+         * the canonical site URL. Set it where the application only routes
+         * its pages on another host, such as a local or CI domain; canonical
+         * and sitemap URLs are still expected on the canonical site URL.
+         */
+        'render_url' => env('SITE_DOCTOR_URL'),
+
         'title' => ['min' => 15, 'max' => 70],
         'description' => ['min' => 50, 'max' => 170],
         'placeholders' => ['[TO BE COMPLETED]', 'Lorem ipsum'],

@@ -43,7 +43,15 @@ class Site
     }
 
     /**
-     * The response the application gives for a path on the canonical host.
+     * The origin pages are rendered on: the canonical one unless overridden.
+     */
+    public function renderUrl(): string
+    {
+        return rtrim((string) (config('site-kit.doctor.render_url') ?: SiteProfile::url()), '/');
+    }
+
+    /**
+     * The response the application gives for a path on the render host.
      */
     public function response(string $path): Response
     {
@@ -56,7 +64,7 @@ class Site
         $previous = app()->bound('request') ? app('request') : null;
 
         try {
-            $response = app(Kernel::class)->handle(Request::create(SiteProfile::url().$path, 'GET'));
+            $response = app(Kernel::class)->handle(Request::create($this->renderUrl().$path, 'GET'));
         } catch (Throwable $exception) {
             $response = new \Illuminate\Http\Response($exception->getMessage(), 500);
         } finally {
@@ -116,7 +124,9 @@ class Site
     {
         $host = parse_url($url, PHP_URL_HOST);
 
-        if ($host !== null && $host !== SiteProfile::host() && $host !== request()->getHost()) {
+        $ours = [SiteProfile::host(), parse_url($this->renderUrl(), PHP_URL_HOST)];
+
+        if ($host !== null && ! in_array($host, $ours, true)) {
             return null;
         }
 
