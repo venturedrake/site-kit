@@ -48,4 +48,18 @@ class Doctor
 
         return true;
     }
+
+    /**
+     * The results as the machine-readable report shared by `site:doctor --json` and the MCP tool.
+     *
+     * @param  list<Result>  $results
+     * @return array{passed: bool, results: list<array{check: string, status: string, messages: list<string>}>}
+     */
+    public static function report(array $results): array
+    {
+        return [
+            'passed' => static::passed($results),
+            'results' => array_map(fn (Result $result): array => $result->toArray(), $results),
+        ];
+    }
 }

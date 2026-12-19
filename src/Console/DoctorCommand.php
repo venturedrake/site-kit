@@ -4,7 +4,6 @@ namespace VentureDrake\SiteKit\Console;
 
 use Illuminate\Console\Command;
 use VentureDrake\SiteKit\Doctor\Doctor;
-use VentureDrake\SiteKit\Doctor\Result;
 use VentureDrake\SiteKit\Doctor\Status;
 
 class DoctorCommand extends Command
@@ -19,10 +18,7 @@ class DoctorCommand extends Command
         $passed = Doctor::passed($results);
 
         if ($this->option('json')) {
-            $this->line((string) json_encode([
-                'passed' => $passed,
-                'results' => array_map(fn (Result $result): array => $result->toArray(), $results),
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->line((string) json_encode(Doctor::report($results), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return $passed ? self::SUCCESS : self::FAILURE;
         }

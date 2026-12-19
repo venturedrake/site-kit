@@ -8,6 +8,7 @@ Technical SEO basics for Venture Drake's Laravel sites, installed once and check
 - **robots.txt per host** and a **sitemap** that merges manifest pages with Ink blog posts.
 - **`site-kit:assets`**: cuts the icon set and default sharing image from one source PNG.
 - **`site:doctor`**: a pass or fail check of all of the above, for CI.
+- **MCP server (optional)**: read-only audit tools an AI agent can call, served next to Ink's `BlogServer`.
 
 Requires PHP 8.3+, Laravel 12 or 13. Built on `ralphjsmit/laravel-seo` and `spatie/laravel-sitemap`.
 
@@ -91,12 +92,50 @@ test('the site passes its technical SEO check', function () {
 
 Checks are listed in `doctor.checks`; add a class implementing `VentureDrake\SiteKit\Doctor\Check` to extend them.
 
+## MCP server (optional)
+
+With `laravel/mcp` installed, `VentureDrake\SiteKit\Mcp\SiteServer` lets an AI agent audit the site. Every tool is read-only. Marketing pages (the manifest, titles, descriptions and templates) are still changed in code and deployed; the agent reports what to change.
+
+```bash
+composer require laravel/mcp:^1.2.1 laravel/sanctum
+```
+
+Use 1.2.1 or later. Composer refuses every 0.9.x release because of security advisories (GHSA-xm6v-m5jf-fqcc and others), even though Ink suggests `^0.9`.
+
+Register the server in `routes/ai.php`, beside Ink's blog server:
+
+```php
+use Laravel\Mcp\Facades\Mcp;
+use Relaticle\Ink\Mcp\BlogServer;
+use VentureDrake\SiteKit\Mcp\SiteServer;
+
+Mcp::web('/mcp/blog', BlogServer::class)->middleware('auth:sanctum');
+Mcp::web('/mcp/site', SiteServer::class)->middleware('auth:sanctum');
+```
+
+Give the agent a Sanctum token with the `site-kit:audit` ability:
+
+```php
+$token = $user->createToken('agent', ['site-kit:audit'])->plainTextToken;
+```
+
+| Tool | Returns |
+| --- | --- |
+| `site-audit` | The `site:doctor --json` report: `passed`, and each check's status and messages |
+| `list-pages` | Every manifest page's path, title, description, `noindex` and priority |
+| `get-page-seo` | For one manifest path, rendered as production serves it: status, title, description, canonical, robots, `og:image` and JSON-LD types |
+
+The caller is resolved on `mcp.guard` in `config/site-kit.php` (null is the default guard). A missing caller gets `Unauthenticated.`; a token without the ability gets `Token missing required ability: site-kit:audit`.
+
+The ability is checked only when the caller has `tokenCan()`, the same way Ink's tools check theirs. A user signed in through a session (Sanctum's `TransientToken`, whose `tokenCan()` allows everything) and a user model without `HasApiTokens` are let through. Keep the route behind `auth:sanctum` and issue scoped tokens to agents.
+
+Nothing outside `src/Mcp` uses `laravel/mcp`, so the package works without it. CI runs the suite with it removed.
+
 ## Ink blog
 
 When `relaticle/ink` is installed, published posts are added to the sitemap, the site name is appended to blog titles, and tag and category archives are served `noindex, follow` and left out of the sitemap. Set `sitemap.index_archives` to `true` to index them.
 
 ## Not in this release
 
-- The MCP server (Ink's `BlogServer` plus a `site_audit` tool) is planned for v0.2.
 - Per-post sharing images: `ShareImage::forTitle()` generates one given a TrueType font in `brand.share.font`, but nothing calls it for Ink posts yet.
 - HTTP to HTTPS and trailing-slash redirects are web-server behaviour and are not checked, because the doctor does not make network requests.

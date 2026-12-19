@@ -180,6 +180,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | MCP server
+    |--------------------------------------------------------------------------
+    |
+    | Used only when laravel/mcp is installed and the site registers
+    | SiteServer. Callers are resolved on this guard (null is the default
+    | guard) and need a token with the `site-kit:audit` ability.
+    |
+    */
+
+    'mcp' => [
+        'guard' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | site:doctor
     |--------------------------------------------------------------------------
     */
