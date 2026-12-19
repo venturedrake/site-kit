@@ -1,5 +1,19 @@
 <?php
 
+use VentureDrake\SiteKit\Doctor\Checks\Canonicals;
+use VentureDrake\SiteKit\Doctor\Checks\Descriptions;
+use VentureDrake\SiteKit\Doctor\Checks\Headings;
+use VentureDrake\SiteKit\Doctor\Checks\Icons;
+use VentureDrake\SiteKit\Doctor\Checks\Indexability;
+use VentureDrake\SiteKit\Doctor\Checks\PagesRender;
+use VentureDrake\SiteKit\Doctor\Checks\Redirects;
+use VentureDrake\SiteKit\Doctor\Checks\RobotsRules;
+use VentureDrake\SiteKit\Doctor\Checks\ShareImages;
+use VentureDrake\SiteKit\Doctor\Checks\SitemapCoverage;
+use VentureDrake\SiteKit\Doctor\Checks\StructuredData;
+use VentureDrake\SiteKit\Doctor\Checks\Titles;
+use VentureDrake\SiteKit\Doctor\Checks\Tracking;
+
 return [
 
     /*
@@ -175,19 +189,19 @@ return [
         'description' => ['min' => 50, 'max' => 170],
         'placeholders' => ['[TO BE COMPLETED]', 'Lorem ipsum'],
         'checks' => [
-            VentureDrake\SiteKit\Doctor\Checks\PagesRender::class,
-            VentureDrake\SiteKit\Doctor\Checks\Titles::class,
-            VentureDrake\SiteKit\Doctor\Checks\Descriptions::class,
-            VentureDrake\SiteKit\Doctor\Checks\Canonicals::class,
-            VentureDrake\SiteKit\Doctor\Checks\Indexability::class,
-            VentureDrake\SiteKit\Doctor\Checks\Headings::class,
-            VentureDrake\SiteKit\Doctor\Checks\SitemapCoverage::class,
-            VentureDrake\SiteKit\Doctor\Checks\RobotsRules::class,
-            VentureDrake\SiteKit\Doctor\Checks\ShareImages::class,
-            VentureDrake\SiteKit\Doctor\Checks\Icons::class,
-            VentureDrake\SiteKit\Doctor\Checks\StructuredData::class,
-            VentureDrake\SiteKit\Doctor\Checks\Redirects::class,
-            VentureDrake\SiteKit\Doctor\Checks\Tracking::class,
+            PagesRender::class,
+            Titles::class,
+            Descriptions::class,
+            Canonicals::class,
+            Indexability::class,
+            Headings::class,
+            SitemapCoverage::class,
+            RobotsRules::class,
+            ShareImages::class,
+            Icons::class,
+            StructuredData::class,
+            Redirects::class,
+            Tracking::class,
         ],
     ],
 

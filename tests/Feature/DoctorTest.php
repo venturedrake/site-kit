@@ -2,10 +2,11 @@
 
 use Illuminate\Support\Facades\File;
 use VentureDrake\SiteKit\Doctor\Doctor;
+use VentureDrake\SiteKit\Doctor\Result;
 use VentureDrake\SiteKit\Doctor\Status;
 
 /**
- * @return array<string, VentureDrake\SiteKit\Doctor\Result>
+ * @return array<string, Result>
  */
 function doctor(): array
 {
