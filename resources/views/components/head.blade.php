@@ -1,7 +1,7 @@
 @if ($explicitNoindex)
 <meta name="robots" content="noindex, follow">
 @endif
-{!! seo($seo) !!}
+{!! seo($seoData) !!}
 @if ($themeColor)
 <meta name="theme-color" content="{{ $themeColor }}">
 @endif
@@ -11,8 +11,8 @@
 @if ($verification)
 <meta name="google-site-verification" content="{{ $verification }}">
 @endif
-@if (! empty($schema))
-<script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@if (! empty($graph))
+<script type="application/ld+json">{!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endif
 @if ($ga4)
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4 }}"></script>

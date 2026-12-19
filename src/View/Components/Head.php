@@ -31,6 +31,8 @@ class Head extends Component
      */
     public function render(): View
     {
+        // The view variables are named apart from the constructor properties:
+        // a component's public properties are merged over the view's own data.
         $path = Manifest::normalise($this->path ?? request()->path());
         $page = Manifest::page($path);
 
@@ -57,9 +59,9 @@ class Head extends Component
         }
 
         return view('site-kit::components.head', [
-            'seo' => $seo,
+            'seoData' => $seo,
             'explicitNoindex' => $noindex && $seo === null,
-            'schema' => $this->schema ?? ($page !== null ? SchemaGraph::for($page) : null),
+            'graph' => $this->schema ?? ($page !== null ? SchemaGraph::for($page) : null),
             'themeColor' => config('site-kit.brand.theme_color'),
             'icons' => array_map(
                 fn (array $icon): array => [...$icon, 'href' => asset($icon['href'])],
