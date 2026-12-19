@@ -72,7 +72,7 @@ class GetPageSeoTool extends SiteTool
 
             foreach ($decoded['@graph'] ?? [$decoded] as $node) {
                 if (is_array($node)) {
-                    array_push($types, ...array_map('strval', (array) ($node['@type'] ?? [])));
+                    array_push($types, ...array_values(array_filter((array) ($node['@type'] ?? []), 'is_string')));
                 }
             }
         }

@@ -1,6 +1,10 @@
 <?php
 
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server\Testing\PendingTestResponse;
+use Laravel\Sanctum\Sanctum;
 use VentureDrake\SiteKit\Doctor\Doctor;
 use VentureDrake\SiteKit\Mcp\SiteServer;
 use VentureDrake\SiteKit\Mcp\SiteTool;
@@ -91,4 +95,39 @@ test('get-page-seo refuses a path that is not in the manifest', function () {
 test('get-page-seo needs a path', function () {
     auditor()->tool(GetPageSeoTool::class)
         ->assertHasErrors(['path']);
+});
+
+test('get-page-seo over HTTP renders the page for a signed-out visitor, not the agent', function () {
+    config(['site-kit.pages./account' => ['title' => 'Account | Acme']]);
+    Route::get('/account', fn () => '<title>'.(auth()->check() ? 'Signed in' : 'Visitor').'</title>')
+        ->middleware(RedirectIfAuthenticated::class);
+    Mcp::web('/mcp/site', SiteServer::class)->middleware('auth:sanctum');
+
+    $agent = tokenUser([SiteTool::ABILITY]);
+    Sanctum::actingAs($agent, [SiteTool::ABILITY]);
+
+    $this->withHeaders(['Accept' => 'application/json, text/event-stream'])
+        ->postJson('/mcp/site', [
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'tools/call',
+            'params' => ['name' => 'get-page-seo', 'arguments' => ['path' => '/account']],
+        ])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false)
+        ->assertJsonPath('result.structuredContent.status', 200)
+        ->assertJsonPath('result.structuredContent.title', 'Visitor');
+
+    expect(auth()->user())->toBe($agent);
+});
+
+test('get-page-seo skips JSON-LD @type values that are not strings', function () {
+    config(['site-kit.pages./odd' => ['title' => 'Odd | Acme']]);
+    Route::get('/odd', fn () => '<script type="application/ld+json">'
+        .json_encode(['@graph' => [['@type' => ['Organization', ['nested']]], ['@type' => ['kind' => 'Thing']]]])
+        .'</script>');
+
+    auditor()->tool(GetPageSeoTool::class, ['path' => '/odd'])
+        ->assertHasNoErrors()
+        ->assertStructuredContentPaths(['json_ld_types' => ['Organization', 'Thing']]);
 });
