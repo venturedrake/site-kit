@@ -14,18 +14,12 @@ Requires PHP 8.3+, Laravel 12 or 13. Built on `ralphjsmit/laravel-seo` and `spat
 
 ## Install
 
-While the package is private, add the repository to the site's `composer.json`:
-
-```json
-"repositories": [
-    { "type": "vcs", "url": "https://github.com/venturedrake/site-kit" }
-]
-```
-
 ```bash
-composer require venturedrake/site-kit
+composer require venturedrake/site-kit:^0.2
 php artisan vendor:publish --tag=site-kit-config
 ```
+
+Versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a minor release (0.2 to 0.3) may break things, so the constraint above only takes patch releases. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Set up a site
 
@@ -134,6 +128,27 @@ Nothing outside `src/Mcp` uses `laravel/mcp`, so the package works without it. C
 ## Ink blog
 
 When `relaticle/ink` is installed, published posts are added to the sitemap, the site name is appended to blog titles, and tag and category archives are served `noindex, follow` and left out of the sitemap. Set `sitemap.index_archives` to `true` to index them.
+
+## Releasing
+
+Work lands on `develop`. Every merge into `main` is a release, tagged `vX.Y.Z`.
+
+1. On `develop`, move the `## [Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading (today's date), leave `## [Unreleased]` empty, and update the compare links at the bottom. While the version is 0.x, bump the minor version for a breaking change and the patch version for anything else. When a release starts a new minor version, also bump `extra.branch-alias.dev-main` in `composer.json` (for example to `0.4.x-dev` after releasing 0.3.0).
+2. Open a pull request from `develop` into `main` and merge it. The changelog check fails if `CHANGELOG.md` is not changed.
+3. Tag the merge on `main`:
+
+   ```bash
+   git checkout main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   ```
+
+4. Push the tag:
+
+   ```bash
+   git push origin vX.Y.Z
+   ```
+
+   The release workflow checks the tag is on `main`, runs the tests, and publishes the GitHub Release with the notes from the changelog section.
 
 ## Not in this release
 

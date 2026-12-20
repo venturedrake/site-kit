@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to `venturedrake/site-kit` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+While the version is 0.x, a breaking change bumps the minor version and anything else bumps the patch version.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- Optional read-only MCP server, `VentureDrake\SiteKit\Mcp\SiteServer`, with the `site-audit`, `list-pages` and `get-page-seo` tools. Callers need a token with the `site-kit:audit` ability and are resolved on the `mcp.guard` config key.
+- `laravel/mcp` `^1.2.1` as an optional dependency (in `suggest` and `require-dev`). Nothing outside `src/Mcp` uses it.
+- `site:doctor --json` and the `site-audit` tool share one report shape, built by `Doctor::report()`.
+
+### Fixed
+
+- `site:doctor` renders pages as a signed-out visitor, so authentication and session state from the calling request (such as an MCP call) no longer leak into the rendered pages.
+- `get-page-seo` skips JSON-LD `@type` values that are not strings.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- Site profile in `config/site-kit.php`: site name, canonical URL, brand assets, tracking IDs and robots rules.
+- `<x-site-kit::head />` component: title, description, canonical, Open Graph and Twitter tags, robots, icons, structured data, Search Console verification and the GA4 tag.
+- Page manifest that the head, the structured data, the sitemap and the checks all read.
+- Schema graph with Organization, BreadcrumbList and FAQPage.
+- `/sitemap.xml`, merging manifest pages with Ink blog posts.
+- `/robots.txt` per host.
+- `site-kit:assets` command to cut the icon set and default sharing image from one source PNG.
+- `site:doctor` command with 13 checks and a `--json` option.
+- Ink SEO transformer (`InkSeo`) that aligns blog `<head>` tags.
+- `doctor.render_url` config key (`SITE_DOCTOR_URL`) to render pages on a host other than the canonical one.
+
+[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/venturedrake/site-kit/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/venturedrake/site-kit/releases/tag/v0.1.0
