@@ -30,17 +30,38 @@ class Indexability implements Check
                 continue;
             }
 
-            if ($noindexed) {
-                $failures[] = "{$path} should be indexed but is served noindex";
-            }
+            array_push($failures, ...$this->indexableFailures($site, $path, $noindexed, $placeholders));
+        }
 
-            foreach ($placeholders as $placeholder) {
-                if (str_contains($site->html($path), $placeholder)) {
-                    $failures[] = "{$path} is indexable but contains placeholder text \"{$placeholder}\"";
-                }
-            }
+        foreach (array_keys($site->sourcePages()) as $path) {
+            $noindexed = str_contains(strtolower(implode(',', $site->values($path, '//meta[@name="robots"]', 'content'))), 'noindex');
+
+            array_push($failures, ...$this->indexableFailures($site, $path, $noindexed, $placeholders));
         }
 
         return Result::from($this->name(), $failures);
+    }
+
+    /**
+     * What is wrong with a page that should be indexed.
+     *
+     * @param  array<array-key, string>  $placeholders
+     * @return list<string>
+     */
+    private function indexableFailures(Site $site, string $path, bool $noindexed, array $placeholders): array
+    {
+        $failures = [];
+
+        if ($noindexed) {
+            $failures[] = "{$path} should be indexed but is served noindex";
+        }
+
+        foreach ($placeholders as $placeholder) {
+            if (str_contains($site->html($path), $placeholder)) {
+                $failures[] = "{$path} is indexable but contains placeholder text \"{$placeholder}\"";
+            }
+        }
+
+        return $failures;
     }
 }

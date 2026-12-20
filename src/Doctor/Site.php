@@ -14,11 +14,17 @@ use Illuminate\View\Factory as ViewFactory;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use VentureDrake\SiteKit\Manifest;
+use VentureDrake\SiteKit\PageSources;
 use VentureDrake\SiteKit\SiteProfile;
+use VentureDrake\SiteKit\SourcePage;
 
 /**
- * The site as the checks see it: the manifest, plus each page rendered
- * through the application's own HTTP kernel on the canonical host.
+ * The site as the checks see it: the manifest and the page sources, plus
+ * each page rendered through the application's own HTTP kernel on the
+ * canonical host.
+ *
+ * `pages()` and `indexable()` stay manifest-only; source pages come from
+ * `allSourcePages()` and the sampled `sourcePages()`.
  *
  * Rendering in-process means the doctor needs no running web server, so the
  * same checks run from the command line, in CI and in a Pest test.
@@ -30,6 +36,12 @@ class Site
 
     /** @var array<string, DOMXPath> */
     private array $documents = [];
+
+    /** @var array<string, list<SourcePage>|Throwable>|null */
+    private ?array $sources = null;
+
+    /** @var array<string, SourcePage>|null */
+    private ?array $sample = null;
 
     /**
      * @return array<string, array<string, mixed>>
@@ -45,6 +57,126 @@ class Site
     public function indexable(): array
     {
         return Manifest::indexable();
+    }
+
+    /**
+     * Every page from the page sources that succeeded, keyed by path.
+     *
+     * @return array<string, SourcePage>
+     */
+    public function allSourcePages(): array
+    {
+        $pages = [];
+
+        foreach ($this->sources() as $result) {
+            if (is_array($result)) {
+                foreach ($result as $page) {
+                    $pages[$page->path] = $page;
+                }
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * The source pages that are rendered and checked, keyed by path.
+     *
+     * Up to `doctor.source_sample` pages from each source, spread evenly
+     * through it. Null checks every page.
+     *
+     * @return array<string, SourcePage>
+     */
+    public function sourcePages(): array
+    {
+        if ($this->sample !== null) {
+            return $this->sample;
+        }
+
+        $this->sample = [];
+
+        foreach ($this->sources() as $result) {
+            if (is_array($result)) {
+                foreach ($this->sampled($result) as $page) {
+                    $this->sample[$page->path] = $page;
+                }
+            }
+        }
+
+        return $this->sample;
+    }
+
+    /**
+     * The message of each page source that failed, keyed by class.
+     *
+     * @return array<string, string>
+     */
+    public function sourceErrors(): array
+    {
+        $errors = [];
+
+        foreach ($this->sources() as $class => $result) {
+            if ($result instanceof Throwable) {
+                $errors[$class] = $result->getMessage();
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * How many pages each source gave and how many of them are checked.
+     *
+     * @return list<array{source: string, pages: int, checked: int, error: string|null}>
+     */
+    public function sourceCoverage(): array
+    {
+        $coverage = [];
+
+        foreach ($this->sources() as $class => $result) {
+            $coverage[] = is_array($result)
+                ? ['source' => $class, 'pages' => count($result), 'checked' => count($this->sampled($result)), 'error' => null]
+                : ['source' => $class, 'pages' => 0, 'checked' => 0, 'error' => $result->getMessage()];
+        }
+
+        return $coverage;
+    }
+
+    /**
+     * Each source's pages or exception, collected once per run.
+     *
+     * @return array<string, list<SourcePage>|Throwable>
+     */
+    private function sources(): array
+    {
+        return $this->sources ??= PageSources::bySource();
+    }
+
+    /**
+     * Up to `doctor.source_sample` of the pages, at indices floor(i * n / k).
+     *
+     * @param  list<SourcePage>  $pages
+     * @return list<SourcePage>
+     */
+    private function sampled(array $pages): array
+    {
+        // A published config with a doctor array but no source_sample key
+        // would read as null, which means every page; it gets the default.
+        $size = config()->has('site-kit.doctor.source_sample') ? config('site-kit.doctor.source_sample') : 25;
+        $total = count($pages);
+
+        if ($size === null || (int) $size >= $total) {
+            return $pages;
+        }
+
+        $size = max(0, (int) $size);
+        $sample = [];
+
+        for ($i = 0; $i < $size; $i++) {
+            $sample[] = $pages[intdiv($i * $total, $size)];
+        }
+
+        return $sample;
     }
 
     /**

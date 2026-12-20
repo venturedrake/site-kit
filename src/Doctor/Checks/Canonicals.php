@@ -18,7 +18,7 @@ class Canonicals implements Check
     {
         $failures = [];
 
-        foreach (array_keys($site->indexable()) as $path) {
+        foreach ([...array_keys($site->indexable()), ...array_keys($site->sourcePages())] as $path) {
             $canonicals = $site->values($path, '//link[@rel="canonical"]', 'href');
             $expected = SiteProfile::urlFor($path);
 
