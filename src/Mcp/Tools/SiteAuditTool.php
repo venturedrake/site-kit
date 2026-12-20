@@ -12,12 +12,15 @@ use VentureDrake\SiteKit\Doctor\Doctor;
 use VentureDrake\SiteKit\Mcp\SiteTool;
 
 #[Name('site-audit')]
-#[Description('Run every site:doctor check (titles, descriptions, canonicals, indexability, sitemap, robots.txt, icons, sharing images, structured data, redirects, tracking) and return the same report as `site:doctor --json`.')]
+#[Description('Run every site:doctor check (titles, descriptions, canonicals, indexability, sitemap, robots.txt, icons, sharing images, structured data, redirects, tracking) and return the same report as `site:doctor --json`, including how many pages of each page source were checked.')]
 #[IsReadOnly]
 class SiteAuditTool extends SiteTool
 {
     protected function run(Request $request): Response|ResponseFactory
     {
-        return Response::structured(Doctor::report(app(Doctor::class)->run()));
+        $doctor = app(Doctor::class);
+        $results = $doctor->run();
+
+        return Response::structured(Doctor::report($results, $doctor->sources()));
     }
 }

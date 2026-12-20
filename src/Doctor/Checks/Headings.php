@@ -17,7 +17,7 @@ class Headings implements Check
     {
         $failures = [];
 
-        foreach (array_keys($site->indexable()) as $path) {
+        foreach ([...array_keys($site->indexable()), ...array_keys($site->sourcePages())] as $path) {
             $count = count($site->values($path, '//h1'));
 
             if ($count !== 1) {

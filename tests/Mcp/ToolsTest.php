@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server\Testing\PendingTestResponse;
@@ -11,6 +12,9 @@ use VentureDrake\SiteKit\Mcp\SiteTool;
 use VentureDrake\SiteKit\Mcp\Tools\GetPageSeoTool;
 use VentureDrake\SiteKit\Mcp\Tools\ListPagesTool;
 use VentureDrake\SiteKit\Mcp\Tools\SiteAuditTool;
+use VentureDrake\SiteKit\Tests\Fixtures\Sources\BoardPages;
+use VentureDrake\SiteKit\Tests\Fixtures\Sources\BrokenPages;
+use VentureDrake\SiteKit\Tests\Fixtures\Sources\DocsPages;
 
 function auditor(): PendingTestResponse
 {
@@ -36,6 +40,7 @@ test('list-pages returns every manifest page', function () {
         ->assertStructuredContent(['pages' => [
             [
                 'path' => '/',
+                'kind' => 'manifest',
                 'title' => 'Acme: invoicing for small business',
                 'description' => 'Acme makes invoices and quotes for Australian small businesses, free, with no card required to start.',
                 'noindex' => false,
@@ -43,6 +48,7 @@ test('list-pages returns every manifest page', function () {
             ],
             [
                 'path' => '/features',
+                'kind' => 'manifest',
                 'title' => 'Features | Acme',
                 'description' => 'Everything Acme does: invoices, quotes, customer records and PDF export, explained feature by feature.',
                 'noindex' => false,
@@ -50,6 +56,7 @@ test('list-pages returns every manifest page', function () {
             ],
             [
                 'path' => '/terms',
+                'kind' => 'manifest',
                 'title' => 'Terms of service | Acme',
                 'description' => 'The terms that apply when you use Acme. This page is a draft and is kept out of the search index.',
                 'noindex' => true,
@@ -63,6 +70,7 @@ test('get-page-seo returns a page\'s head tags and JSON-LD types as production s
         ->assertHasNoErrors()
         ->assertStructuredContentPaths([
             'path' => '/features',
+            'kind' => 'manifest',
             'status' => 200,
             'title' => 'Features | Acme',
             'description' => 'Everything Acme does: invoices, quotes, customer records and PDF export, explained feature by feature.',
@@ -87,9 +95,62 @@ test('get-page-seo reports a noindex page as noindex, as site-audit would', func
         ]);
 });
 
-test('get-page-seo refuses a path that is not in the manifest', function () {
+test('get-page-seo refuses a path that is not in the manifest or a page source', function () {
     auditor()->tool(GetPageSeoTool::class, ['path' => '/untracked'])
-        ->assertHasErrors(['/untracked is not in the site manifest', 'list-pages']);
+        ->assertHasErrors(['/untracked is not in the site manifest or a page source', 'list-pages']);
+});
+
+test('list-pages lists source pages after the manifest pages, each with its kind', function () {
+    config(['site-kit.sources' => [DocsPages::class, BoardPages::class]]);
+
+    auditor()->tool(ListPagesTool::class)
+        ->assertHasNoErrors()
+        ->assertStructuredContent(function ($json) {
+            $json->has('pages', 7)
+                ->where('pages', fn ($pages) => collect($pages)->pluck('kind')->all() === ['manifest', 'manifest', 'manifest', 'source', 'source', 'source', 'source'])
+                ->where('pages.3', [
+                    'path' => '/docs/1.x/page-0',
+                    'kind' => 'source',
+                    'title' => null,
+                    'description' => null,
+                    'noindex' => false,
+                    'priority' => 0.6,
+                ])
+                ->where('pages.6.path', '/board/request-1')
+                ->where('pages.6.priority', null);
+        });
+});
+
+test('list-pages still lists the other pages when a source throws', function () {
+    Exceptions::fake();
+    config(['site-kit.sources' => [BrokenPages::class, BoardPages::class]]);
+
+    auditor()->tool(ListPagesTool::class)
+        ->assertHasNoErrors()
+        ->assertStructuredContent(function ($json) {
+            $json->where('pages', fn ($pages) => collect($pages)->pluck('path')->all() === ['/', '/features', '/terms', '/board/request-0', '/board/request-1']);
+        });
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+test('get-page-seo renders a source page', function () {
+    config(['site-kit.sources' => [DocsPages::class]]);
+    Route::get('/docs/1.x/page-1', fn () => view('source-page', [
+        'path' => '/docs/1.x/page-1',
+        'title' => 'Installing Acme | Acme docs',
+        'description' => 'How to install Acme on a new server, step by step, for version 1.x of the docs.',
+    ]));
+
+    auditor()->tool(GetPageSeoTool::class, ['path' => 'docs/1.x/page-1'])
+        ->assertHasNoErrors()
+        ->assertStructuredContentPaths([
+            'path' => '/docs/1.x/page-1',
+            'kind' => 'source',
+            'status' => 200,
+            'title' => 'Installing Acme | Acme docs',
+            'canonical' => 'https://acme.test/docs/1.x/page-1',
+        ]);
 });
 
 test('get-page-seo needs a path', function () {

@@ -18,7 +18,7 @@ class DoctorCommand extends Command
         $passed = Doctor::passed($results);
 
         if ($this->option('json')) {
-            $this->line((string) json_encode(Doctor::report($results), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->line((string) json_encode(Doctor::report($results, $doctor->sources()), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return $passed ? self::SUCCESS : self::FAILURE;
         }
@@ -35,6 +35,18 @@ class DoctorCommand extends Command
 
             foreach ($result->messages as $message) {
                 $this->line("      {$message}");
+            }
+        }
+
+        if ($doctor->sources() !== []) {
+            $this->newLine();
+        }
+
+        foreach ($doctor->sources() as $source) {
+            $this->line("Source pages: checked {$source['checked']} of {$source['pages']} ({$source['source']})");
+
+            if ($source['error'] !== null) {
+                $this->line("      Failed: {$source['error']}");
             }
         }
 

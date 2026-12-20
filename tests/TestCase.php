@@ -13,6 +13,8 @@ use VentureDrake\SiteKit\Images\ShareImage;
 use VentureDrake\SiteKit\Seo\InkSeo;
 use VentureDrake\SiteKit\SiteKitServiceProvider;
 use VentureDrake\SiteKit\Sitemap\SitemapBuilder;
+use VentureDrake\SiteKit\Tests\Fixtures\Sources\BoardPages;
+use VentureDrake\SiteKit\Tests\Fixtures\Sources\DocsPages;
 
 abstract class TestCase extends Orchestra
 {
@@ -36,6 +38,8 @@ abstract class TestCase extends Orchestra
     {
         SitemapBuilder::addBlogUsing(null);
         InkSeo::findPostUsing(null);
+        DocsPages::reset();
+        BoardPages::reset();
         File::deleteDirectory($this->publicPath);
 
         parent::tearDown();

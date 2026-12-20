@@ -33,6 +33,15 @@ class SitemapCoverage implements Check
             }
         }
 
+        // Every source page, not only the sample: this costs no rendering.
+        $listed = array_flip($urls);
+
+        foreach (array_keys($site->allSourcePages()) as $path) {
+            if (! isset($listed[$base.$path])) {
+                $failures[] = "{$path} is in a page source but missing from the sitemap";
+            }
+        }
+
         foreach ($urls as $url) {
             if (! str_starts_with($url, $base.'/')) {
                 $failures[] = "{$url} is not on the canonical origin {$base}";

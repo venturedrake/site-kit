@@ -19,7 +19,13 @@ class Titles implements Check
         $min = (int) config('site-kit.doctor.title.min');
         $max = (int) config('site-kit.doctor.title.max');
 
-        foreach (array_keys($site->indexable()) as $path) {
+        // Source pages are not compared for duplicates: versioned docs may
+        // repeat a title across versions, and a source page is not held to
+        // the manifest's titles.
+        $compared = array_fill_keys(array_keys($site->indexable()), true)
+            + array_fill_keys(array_keys($site->sourcePages()), false);
+
+        foreach ($compared as $path => $compare) {
             $titles = $site->values($path, '//head/title');
 
             if (count($titles) !== 1 || $titles[0] === '') {
@@ -30,11 +36,14 @@ class Titles implements Check
 
             $title = $titles[0];
 
-            if (isset($seen[$title])) {
-                $failures[] = "{$path} shares its title with {$seen[$title]}";
+            if ($compare) {
+                if (isset($seen[$title])) {
+                    $failures[] = "{$path} shares its title with {$seen[$title]}";
+                }
+
+                $seen[$title] ??= $path;
             }
 
-            $seen[$title] ??= $path;
             $length = mb_strlen($title);
 
             if ($length < $min || $length > $max) {
