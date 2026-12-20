@@ -169,12 +169,20 @@ return [
     | with the manifest pages: the site name is appended to titles and the tag
     | and category archives are kept out of the index.
     |
+    | `use_seo_fields` puts the SEO title and description saved on a post (in
+    | Ink's form or through its MCP tools) in the post's <head>, in place of
+    | the post title and excerpt. `title_max` is the longest a title may be
+    | with the site name appended; a title that would run past it is printed
+    | without the name. Set it to null to always append the name.
+    |
     */
 
     'ink' => [
         'seo' => true,
         'route_prefix' => 'blog.',
         'title_suffix' => true,
+        'title_max' => 60,
+        'use_seo_fields' => true,
         'listing_description' => null,
     ],
 

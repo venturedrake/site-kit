@@ -8,6 +8,15 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 
 ## [Unreleased]
 
+### Added
+
+- `ink.use_seo_fields` (default `true`) and `ink.title_max` (default `60`) config keys.
+
+### Fixed
+
+- Ink posts use the SEO title and description saved on the post, in `<title>`, `og:title` and the meta description. Before, Ink's post title and excerpt were always used.
+- The site name is no longer appended to a blog title when the result would be longer than 60 characters.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
