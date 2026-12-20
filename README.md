@@ -129,6 +129,17 @@ Nothing outside `src/Mcp` uses `laravel/mcp`, so the package works without it. C
 
 When `relaticle/ink` is installed, published posts are added to the sitemap, the site name is appended to blog titles, and tag and category archives are served `noindex, follow` and left out of the sitemap. Set `sitemap.index_archives` to `true` to index them.
 
+A post's head uses the SEO title and description saved on it in Ink's form or through Ink's MCP tools. When a post has none, the post title and excerpt are used. Ink on its own always prints the post title and excerpt; site-kit corrects this.
+
+The site name (` | Name`) is appended to a blog title only if the result is at most 60 characters. A longer title is printed without it.
+
+| Key | Default | |
+|---|---|---|
+| `ink.use_seo_fields` | `true` | Use the post's SEO title and description. Set to `false` to keep Ink's values. |
+| `ink.title_max` | `60` | The longest a title may be with the site name appended. `null` always appends it. |
+
+A site that published `config/site-kit.php` before these keys existed gets the defaults above.
+
 ## Releasing
 
 Work lands on `develop`. Every merge into `main` is a release, tagged `vX.Y.Z`.

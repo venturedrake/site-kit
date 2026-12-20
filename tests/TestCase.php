@@ -10,6 +10,7 @@ use Spatie\Sitemap\SitemapServiceProvider;
 use VentureDrake\SiteKit\Images\Gd;
 use VentureDrake\SiteKit\Images\IconSet;
 use VentureDrake\SiteKit\Images\ShareImage;
+use VentureDrake\SiteKit\Seo\InkSeo;
 use VentureDrake\SiteKit\SiteKitServiceProvider;
 use VentureDrake\SiteKit\Sitemap\SitemapBuilder;
 
@@ -34,6 +35,7 @@ abstract class TestCase extends Orchestra
     protected function tearDown(): void
     {
         SitemapBuilder::addBlogUsing(null);
+        InkSeo::findPostUsing(null);
         File::deleteDirectory($this->publicPath);
 
         parent::tearDown();

@@ -8,6 +8,17 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-20
+
+### Added
+
+- `ink.use_seo_fields` (default `true`) and `ink.title_max` (default `60`) config keys.
+
+### Fixed
+
+- Ink posts use the SEO title and description saved on the post, in `<title>`, `og:title` and the meta description. Before, Ink's post title and excerpt were always used.
+- The site name is no longer appended to a blog title when the result would be longer than 60 characters.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
@@ -36,6 +47,7 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 - Ink SEO transformer (`InkSeo`) that aligns blog `<head>` tags.
 - `doctor.render_url` config key (`SITE_DOCTOR_URL`) to render pages on a host other than the canonical one.
 
-[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/venturedrake/site-kit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/venturedrake/site-kit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/venturedrake/site-kit/releases/tag/v0.1.0
