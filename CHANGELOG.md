@@ -8,6 +8,8 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - Page sources, for public pages that are neither manifest pages nor Ink posts, such as versioned docs. A site implements `VentureDrake\SiteKit\Contracts\PageSource`, returning `VentureDrake\SiteKit\SourcePage` objects, and lists the class in the new `sources` config key.
@@ -62,7 +64,8 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 - Ink SEO transformer (`InkSeo`) that aligns blog `<head>` tags.
 - `doctor.render_url` config key (`SITE_DOCTOR_URL`) to render pages on a host other than the canonical one.
 
-[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/venturedrake/site-kit/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/venturedrake/site-kit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/venturedrake/site-kit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/venturedrake/site-kit/releases/tag/v0.1.0
