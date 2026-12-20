@@ -8,6 +8,23 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+### Added
+
+- Page sources, for public pages that are neither manifest pages nor Ink posts, such as versioned docs. A site implements `VentureDrake\SiteKit\Contracts\PageSource`, returning `VentureDrake\SiteKit\SourcePage` objects, and lists the class in the new `sources` config key.
+- `VentureDrake\SiteKit\PageSources`, which collects the configured sources' pages, and the `VentureDrake\SiteKit\Sitemap\ChangeFrequency` enum.
+- `doctor.source_sample` config key (default `25`): how many pages of each source `site:doctor` renders. Null renders them all.
+- `Site::allSourcePages()`, `sourcePages()`, `sourceErrors()` and `sourceCoverage()` for custom checks, and `Doctor::sources()`.
+- A `sources` field in the `site:doctor --json` and `site-audit` report, and a `kind` field (`manifest` or `source`) in the `list-pages` and `get-page-seo` output.
+
+### Changed
+
+- The sitemap lists source pages after the manifest pages and before the blog. A source that throws is reported and its pages are left out; the sitemap is still served.
+- `site:doctor` renders a sample of each source's pages for the Pages render, Titles, Descriptions, Canonicals, Indexability and Headings checks, and the Sitemap check needs every source page to be listed. Pages render fails when a source throws.
+- `get-page-seo` accepts a path from a page source.
+- The MCP server reports version 0.3.0.
+
 ## [0.2.1] - 2026-12-20
 
 ### Added
@@ -47,7 +64,8 @@ While the version is 0.x, a breaking change bumps the minor version and anything
 - Ink SEO transformer (`InkSeo`) that aligns blog `<head>` tags.
 - `doctor.render_url` config key (`SITE_DOCTOR_URL`) to render pages on a host other than the canonical one.
 
-[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/venturedrake/site-kit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/venturedrake/site-kit/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/venturedrake/site-kit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/venturedrake/site-kit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/venturedrake/site-kit/releases/tag/v0.1.0

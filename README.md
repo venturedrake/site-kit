@@ -5,7 +5,8 @@ Technical SEO basics for Venture Drake's Laravel sites, installed once and check
 - **Site profile**: one config file for the site's name, canonical URL, brand assets and tracking IDs.
 - **Head component**: title, description, canonical, Open Graph and Twitter tags, robots, icons, structured data, Search Console verification and the GA4 tag.
 - **Page manifest**: one array describes every marketing page; the head, the structured data, the sitemap and the checks all read it.
-- **robots.txt per host** and a **sitemap** that merges manifest pages with Ink blog posts.
+- **Page sources**: a small contract for public pages outside the manifest, such as versioned docs, so the sitemap, the checks and the MCP tools see them too.
+- **robots.txt per host** and a **sitemap** that merges manifest pages, page sources and Ink blog posts.
 - **`site-kit:assets`**: cuts the icon set and default sharing image from one source PNG.
 - **`site:doctor`**: a pass or fail check of all of the above, for CI.
 - **MCP server (optional)**: read-only audit tools an AI agent can call, served next to Ink's `BlogServer`.
@@ -15,11 +16,11 @@ Requires PHP 8.3+, Laravel 12 or 13. Built on `ralphjsmit/laravel-seo` and `spat
 ## Install
 
 ```bash
-composer require venturedrake/site-kit:^0.2
+composer require venturedrake/site-kit:^0.3
 php artisan vendor:publish --tag=site-kit-config
 ```
 
-Versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a minor release (0.2 to 0.3) may break things, so the constraint above only takes patch releases. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a minor release (0.3 to 0.4) may break things, so the constraint above only takes patch releases. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Set up a site
 
@@ -49,6 +50,59 @@ On a manifest page it needs no arguments. Elsewhere:
 
 Outside the environments listed in `indexable_environments` (production by default), every page is served `noindex`, robots.txt disallows everything and the GA4 tag is left out.
 
+## Page sources
+
+Some public pages are neither manifest pages nor Ink posts: versioned docs read from markdown, or a feature-request board. A page source lists them. Implement `VentureDrake\SiteKit\Contracts\PageSource` and return a `SourcePage` for each page:
+
+```php
+namespace App\Docs;
+
+use DateTimeImmutable;
+use VentureDrake\SiteKit\Contracts\PageSource;
+use VentureDrake\SiteKit\Sitemap\ChangeFrequency;
+use VentureDrake\SiteKit\SourcePage;
+
+class DocsPages implements PageSource
+{
+    public function pages(): iterable
+    {
+        foreach (glob(resource_path('docs/*/*.md')) ?: [] as $file) {
+            $version = basename(dirname($file));
+            $page = basename($file, '.md');
+
+            yield new SourcePage(
+                "/docs/{$version}/{$page}",
+                priority: 0.6,
+                lastmod: (new DateTimeImmutable)->setTimestamp(filemtime($file)),
+                changeFrequency: ChangeFrequency::Monthly,
+            );
+        }
+    }
+}
+```
+
+List it in `config/site-kit.php`. It is resolved from the container, so it may take constructor dependencies.
+
+```php
+'sources' => [
+    App\Docs\DocsPages::class,
+],
+
+'doctor' => [
+    // How many pages of each source site:doctor renders, spread evenly. Null renders them all.
+    'source_sample' => 25,
+    // ...
+],
+```
+
+A `SourcePage` takes a path on the site (not a full URL, and without a query or fragment) and, optionally, a priority from 0 to 1, a lastmod date and a change frequency. Only the tags given are put in the sitemap.
+
+- **Sitemap**: source pages come after the manifest pages and before the blog. A path the manifest lists (including a `noindex` page) stays the manifest's, and between sources the first to give a path wins.
+- **site:doctor**: a sample of each source's pages is rendered and needs a 200, exactly one title, description, self-canonical link and `<h1>`, no `noindex` and no placeholder text. Lengths outside the range are warnings, as for manifest pages. Source titles and descriptions are not checked for duplicates, so versioned docs may repeat one across versions. Every source page, not only the sample, must be in the sitemap. The sharing image, structured data and tracking checks stay manifest-only.
+- **A source that throws**, or gives something other than a `SourcePage`, gives no pages. The exception is reported and the rest of the sitemap is still served, but site:doctor fails Pages render until it is fixed.
+
+A site that published `config/site-kit.php` before `doctor.source_sample` existed gets the default of 25.
+
 ## site:doctor
 
 ```bash
@@ -56,19 +110,19 @@ php artisan site:doctor          # human-readable
 php artisan site:doctor --json   # for tooling
 ```
 
-It renders every manifest page through the application's own HTTP kernel on the canonical host, as production would serve it, so it needs no running web server. It exits non-zero when any check fails.
+It renders every manifest page, and a sample of each page source's pages, through the application's own HTTP kernel on the canonical host, as production would serve it, so it needs no running web server. It exits non-zero when any check fails.
 
 Where the application only routes its pages on a host other than the canonical one (a local or CI domain), set `SITE_DOCTOR_URL` to that origin. Pages are rendered there; canonical and sitemap URLs are still expected on the site URL.
 
 | Check | Fails when |
 | --- | --- |
-| Pages render | A manifest page does not return 200 |
-| Titles | An indexable page has no title, or shares one (length outside 15 to 70 is a warning) |
-| Descriptions | An indexable page has no description, or shares one (length outside 50 to 170 is a warning) |
-| Canonicals | A page is not self-canonical on the site URL |
-| Indexability | An indexable page is served `noindex`, a `noindex` page is not, or placeholder text is on an indexable page |
-| Headings | A page does not have exactly one `<h1>` |
-| Sitemap | An indexable page is missing, a `noindex` page is listed, or a URL is off the canonical origin |
+| Pages render | A manifest page or sampled source page does not return 200, or a page source throws |
+| Titles | An indexable page has no title, or a manifest page shares one (length outside 15 to 70 is a warning) |
+| Descriptions | An indexable page has no description, or a manifest page shares one (length outside 50 to 170 is a warning) |
+| Canonicals | A manifest or sampled source page is not self-canonical on the site URL |
+| Indexability | An indexable or source page is served `noindex`, a `noindex` page is not, or placeholder text is on an indexable page |
+| Headings | A manifest or sampled source page does not have exactly one `<h1>` |
+| Sitemap | An indexable or source page is missing, a `noindex` page is listed, or a URL is off the canonical origin |
 | robots.txt | A static `public/robots.txt` shadows the route, an indexable page is disallowed, or the sitemap is not named |
 | Sharing images | A page has no `og:image`, or the file does not exist |
 | Icons | The icon or Apple touch icon link is missing, or its file does not exist |
@@ -84,7 +138,9 @@ test('the site passes its technical SEO check', function () {
 });
 ```
 
-Checks are listed in `doctor.checks`; add a class implementing `VentureDrake\SiteKit\Doctor\Check` to extend them.
+The output ends with a line per page source, such as `Source pages: checked 25 of 340 (App\Docs\DocsPages)`, and the error of a source that failed. `--json` gives the same under `sources`: a list of `{source, pages, checked, error}`, empty when no sources are configured.
+
+Checks are listed in `doctor.checks`; add a class implementing `VentureDrake\SiteKit\Doctor\Check` to extend them. In a check, `$site->pages()` and `$site->indexable()` are the manifest; `$site->sourcePages()` is the sample of source pages and `$site->allSourcePages()` is all of them.
 
 ## MCP server (optional)
 
@@ -115,9 +171,9 @@ $token = $user->createToken('agent', ['site-kit:audit'])->plainTextToken;
 
 | Tool | Returns |
 | --- | --- |
-| `site-audit` | The `site:doctor --json` report: `passed`, and each check's status and messages |
-| `list-pages` | Every manifest page's path, title, description, `noindex` and priority |
-| `get-page-seo` | For one manifest path, rendered as production serves it: status, title, description, canonical, robots, `og:image` and JSON-LD types |
+| `site-audit` | The `site:doctor --json` report: `passed`, each check's status and messages, and `sources` |
+| `list-pages` | Every manifest page, then every source page, with its path, `kind` (`manifest` or `source`), title, description, `noindex` and priority. A source page's title and description are null. |
+| `get-page-seo` | For one manifest or source path, rendered as production serves it: `kind`, status, title, description, canonical, robots, `og:image` and JSON-LD types |
 
 The caller is resolved on `mcp.guard` in `config/site-kit.php` (null is the default guard). A missing caller gets `Unauthenticated.`; a token without the ability gets `Token missing required ability: site-kit:audit`.
 

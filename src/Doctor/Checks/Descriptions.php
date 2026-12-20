@@ -19,7 +19,13 @@ class Descriptions implements Check
         $min = (int) config('site-kit.doctor.description.min');
         $max = (int) config('site-kit.doctor.description.max');
 
-        foreach (array_keys($site->indexable()) as $path) {
+        // Source pages are not compared for duplicates: versioned docs may
+        // repeat a title across versions, and a source page is not held to
+        // the manifest's descriptions.
+        $compared = array_fill_keys(array_keys($site->indexable()), true)
+            + array_fill_keys(array_keys($site->sourcePages()), false);
+
+        foreach ($compared as $path => $compare) {
             $descriptions = $site->values($path, '//meta[@name="description"]', 'content');
 
             if (count($descriptions) !== 1 || $descriptions[0] === '') {
@@ -30,11 +36,14 @@ class Descriptions implements Check
 
             $description = $descriptions[0];
 
-            if (isset($seen[$description])) {
-                $failures[] = "{$path} shares its description with {$seen[$description]}";
+            if ($compare) {
+                if (isset($seen[$description])) {
+                    $failures[] = "{$path} shares its description with {$seen[$description]}";
+                }
+
+                $seen[$description] ??= $path;
             }
 
-            $seen[$description] ??= $path;
             $length = mb_strlen($description);
 
             if ($length < $min || $length > $max) {

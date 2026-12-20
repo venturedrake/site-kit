@@ -119,6 +119,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Page sources
+    |--------------------------------------------------------------------------
+    |
+    | Classes implementing VentureDrake\SiteKit\Contracts\PageSource, for
+    | public pages that are neither in the manifest nor Ink posts, such as
+    | versioned docs. Each is resolved from the container. Its pages are
+    | added to the sitemap, checked by site:doctor and listed by the MCP
+    | tools. A path the manifest lists is left to the manifest, and between
+    | sources the first to give a path wins.
+    |
+    | A source that throws is reported and left out of the sitemap, which is
+    | still served; site:doctor fails until it is fixed.
+    |
+    */
+
+    'sources' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Structured data
     |--------------------------------------------------------------------------
     |
@@ -219,6 +238,14 @@ return [
         'title' => ['min' => 15, 'max' => 70],
         'description' => ['min' => 50, 'max' => 170],
         'placeholders' => ['[TO BE COMPLETED]', 'Lorem ipsum'],
+
+        /*
+         * How many pages from each page source are rendered and checked,
+         * spread evenly through the source. Null checks every page. Every
+         * page is still checked for a sitemap entry.
+         */
+        'source_sample' => 25,
+
         'checks' => [
             PagesRender::class,
             Titles::class,

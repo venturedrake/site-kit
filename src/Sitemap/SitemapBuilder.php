@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\Tags\Url;
 use VentureDrake\SiteKit\Manifest;
+use VentureDrake\SiteKit\PageSources;
 use VentureDrake\SiteKit\SiteProfile;
 
 class SitemapBuilder
@@ -40,10 +41,14 @@ class SitemapBuilder
     }
 
     /**
-     * Build the sitemap from the page manifest plus the blog.
+     * Build the sitemap from the page manifest, the page sources and the blog, in that order.
      *
      * No lastmod is set on manifest pages: a date that cannot be derived
-     * honestly is worse than none. Ink sets its own on posts.
+     * honestly is worse than none. A source page gets only the priority,
+     * lastmod and changefreq its source gives. Ink sets its own on posts.
+     *
+     * A page source that throws is reported and its pages are left out;
+     * the rest of the sitemap is still served.
      */
     public static function build(): Sitemap
     {
@@ -60,6 +65,24 @@ class SitemapBuilder
                         ? Url::CHANGE_FREQUENCY_WEEKLY
                         : Url::CHANGE_FREQUENCY_MONTHLY)
             );
+        }
+
+        foreach (PageSources::pages() as $path => $page) {
+            $url = Url::create($base.$path);
+
+            if ($page->priority !== null) {
+                $url->setPriority($page->priority);
+            }
+
+            if ($page->lastmod !== null) {
+                $url->setLastModificationDate($page->lastmod);
+            }
+
+            if ($page->changeFrequency !== null) {
+                $url->setChangeFrequency($page->changeFrequency->value);
+            }
+
+            $sitemap->add($url);
         }
 
         $blog = static::$blogContributor ?? static::inkContributor();

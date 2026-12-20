@@ -17,12 +17,16 @@ class PagesRender implements Check
     {
         $failures = [];
 
-        foreach (array_keys($site->pages()) as $path) {
+        foreach ([...array_keys($site->pages()), ...array_keys($site->sourcePages())] as $path) {
             $status = $site->response($path)->getStatusCode();
 
             if ($status !== 200) {
                 $failures[] = "{$path} returned {$status}";
             }
+        }
+
+        foreach ($site->sourceErrors() as $source => $message) {
+            $failures[] = "Page source {$source} failed: {$message}";
         }
 
         return Result::from($this->name(), $failures, $site->pages() === [] ? ['The page manifest is empty'] : []);
